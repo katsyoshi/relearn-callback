@@ -1,0 +1,2 @@
+class Oranigation < ApplicationRecord
+end
