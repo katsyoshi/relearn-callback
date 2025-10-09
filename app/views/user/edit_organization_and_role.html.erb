@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Organization と Role の変更</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 600px;
+      margin: 50px auto;
+      padding: 20px;
+    }
+    .form-group {
+      margin-bottom: 20px;
+    }
+    label {
+      display: block;
+      margin-bottom: 5px;
+      font-weight: bold;
+    }
+    input[type="text"] {
+      width: 100%;
+      padding: 8px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      box-sizing: border-box;
+    }
+    button {
+      background-color: #4CAF50;
+      color: white;
+      padding: 10px 20px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 16px;
+    }
+    button:hover {
+      background-color: #45a049;
+    }
+    .user-info {
+      background-color: #f5f5f5;
+      padding: 15px;
+      border-radius: 4px;
+      margin-bottom: 20px;
+    }
+  </style>
+</head>
+<body>
+  <h1>Organization と Role の変更</h1>
+
+  <div class="user-info">
+    <h3>現在のユーザー情報</h3>
+    <p><strong>ID:</strong> <%= @user.id %></p>
+    <p><strong>名前:</strong> <%= @user.name %></p>
+    <p><strong>現在の Organization:</strong> <%= @user.organization&.name || "なし" %></p>
+    <p><strong>現在の Role:</strong> <%= @user.role&.name || "なし" %></p>
+  </div>
+
+  <%= form_with url: "/users/#{@user.id}/change_organization_and_role", method: :patch, local: true do |form| %>
+    <div class="form-group">
+      <%= form.label :new_organization, "新しい Organization 名" %>
+      <%= form.text_field :new_organization, placeholder: "例: Engineering", required: true %>
+    </div>
+
+    <div class="form-group">
+      <%= form.label :new_role, "新しい Role 名" %>
+      <%= form.text_field :new_role, placeholder: "例: Developer", required: true %>
+    </div>
+
+    <%= form.submit "変更を保存", data: { confirm: "Organization と Role を変更しますか？" } %>
+  <% end %>
+</body>
+</html>

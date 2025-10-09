@@ -11,4 +11,7 @@ Rails.application.routes.draw do
 
   # Defines the root path route ("/")
   # root "posts#index"
+
+  get 'users/:id/edit_organization_and_role', to: 'user#edit_organization_and_role'
+  patch 'users/:id/change_organization_and_role', to: 'user#change_organization_and_role'
 end

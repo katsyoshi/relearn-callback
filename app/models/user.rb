@@ -2,54 +2,44 @@ class User < ApplicationRecord
   belongs_to :role, optional: true
   belongs_to :organization, optional: true
 
-  before_validation :before_validation_callback
-  after_validation :after_validation_callback
-  before_save :before_save_callback
-  around_save :around_save_callback
-  before_create :before_create_callback
-  after_create :after_create_callback
-  around_create :around_create_callback
-  after_save :after_save_callback
-  after_commit :after_commit_callback
-  after_rollback :after_rollback_callback
+  after_commit :notify, if: -> { previous_changes.keys.map(&:to_sym).include?(:organization_id) }
 
   def change_organization_and_role(new_organization, new_role)
     org_name, role_name = new_organization, new_role
-    Rails.logger.info "Starting change_roles method"
-    old_role_id = ActiveRecord::Base.transaction do
-      ori = role.with_lock do
-        old_role_id = role.id
-        Rails.logger.info "Lock acquired on role"
-        Rails.logger.info "Old Role ID inside with_lock: #{old_role_id}"
-        self.organization = new_organization(name: org_name)
-        Rails.logger.info "New Role ID before save: #{role.id}"
-        Rails.logger.info "Previous changes before save: #{previous_changes.keys}"
-        replace_organization_with(role_name)
-        Rails.logger.info "Previous changes after inner transaction: #{previous_changes.keys}"
-        Rails.logger.info "Inside transaction with with_lock"
-        old_role_id
+    ActiveRecord::Base.transaction do
+      if self.role.nil?
+        self.role = new_role(name: role, organization: new_organization(name: new_organization))
+        save!
       end
-      Rails.logger.info "After with_lock block"
-      Rails.logger.info "Previous changes after outer transaction: #{previous_changes.keys}"
-      ori
+      role&.with_lock do
+        old_role_id = role.id
+        replace_organization_with(org_name, role_name)
+      end
     end
-    Rails.logger.info "Previous changes after transaction: #{previous_changes.keys}"
   end
 
   private
   def new_role(name:, organization:) = Role.find_or_initialize_by(name:, organization:)
   def new_organization(name:) = Organization.find_or_initialize_by(name:)
-  def replace_organization_with(role_name)
+  def replace_organization_with(org_name, role_name)
     current_role = self.role
+    self.organization = new_organization(name: org_name)    
     save!
     transaction do
       self.role = new_role(name: role_name, organization: organization)
-      Rails.logger.info "Previous changes before save: #{previous_changes.keys}"
       role.save!
       save!
-      Rails.logger.info "Previous changes after save: #{previous_changes.keys}"
-      current_role&.destroy if current_role&.persisted?
     end
+  end
+  def notify
+    old_org_id = previous_changes[:organization_id]&.first
+    new_org_id = previous_changes[:organization_id]&.last
+    old_org_name = Organization.find_by(id: old_org_id)&.name || "なし"
+    new_org_name = Organization.find_by(id: new_org_id)&.name || "なし"
+
+    message = "Organization変更: #{old_org_name} → #{new_org_name}"
+    system("notify-send", "User ##{id}: #{name}", message)
+    Rails.logger.info "===== NOTIFY: #{message} ====="
   end
   def before_save_callback = log_callback('before save callback method')
   def after_save_callback = log_callback('after save callback method')
