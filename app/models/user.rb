@@ -41,7 +41,7 @@ class User < ApplicationRecord
     title = "User ##{id}: #{name}"
 
     if RUBY_PLATFORM.match?(/darwin/)
-      system("osascript", "-e", "display notification \"#{message}\" with title \"#{title}\"")
+      system("terminal-notifier", "-message", "display notification \"#{message}\" with title \"#{title}\"")
     else
       system("notify-send", title, message)
     end
