@@ -38,7 +38,14 @@ class User < ApplicationRecord
     new_org_name = Organization.find_by(id: new_org_id)&.name || "なし"
 
     message = "Organization変更: #{old_org_name} → #{new_org_name}"
-    system("notify-send", "User ##{id}: #{name}", message)
+    title = "User ##{id}: #{name}"
+
+    if RUBY_PLATFORM.match?(/darwin/)
+      system("osascript", "-e", "display notification \"#{message}\" with title \"#{title}\"")
+    else
+      system("notify-send", title, message)
+    end
+
     Rails.logger.info "===== NOTIFY: #{message} ====="
   end
   def before_save_callback = log_callback('before save callback method')
